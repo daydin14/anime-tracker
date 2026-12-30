@@ -38,12 +38,24 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallback: BASE + 'index.html',
+        // Cross-origin GTM iframe navigations must not get the SPA shell.
+        navigateFallbackDenylist: [/^\/ns\.html/, /^\/gtm\.js/, /^\/gtag\//],
         runtimeCaching: [
           {
             // Cover art: cache-first so lists render offline.
             urlPattern: /^https:\/\/s4\.anilist\.co\/.*/i,
             handler: 'CacheFirst',
             options: { cacheName: 'anilist-covers', expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
+          {
+            // Tag Manager / GA4 must always hit the network, never the SW cache.
+            urlPattern: /^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//i,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//i,
+            handler: 'NetworkOnly',
+            method: 'POST',
           },
         ],
       },

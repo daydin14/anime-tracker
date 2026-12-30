@@ -186,7 +186,7 @@ export default function SettingsPage() {
 
       <section className="space-y-1 text-sm opacity-70">
         <h2 className="text-xl font-bold text-base-content opacity-100">About</h2>
-        <p>Anime data and cover art from <a className="link" href="https://anilist.co" target="_blank" rel="noreferrer">AniList</a>. Personal tracker — no account, no backend, nothing leaves your browser except AniList lookups.</p>
+        <p>Anime data and cover art from <a className="link" href="https://anilist.co" target="_blank" rel="noreferrer">AniList</a>. Personal tracker — no account, no backend. Lists stay in this browser; AniList lookups and anonymous usage analytics leave it.</p>
       </section>
     </div>
   );
