@@ -3,6 +3,9 @@ import { useStore } from '../stores/store';
 import type { ScoreScale, TitleLanguage } from '../lib/types';
 import { toCsv } from '../lib/listLogic';
 import { migrate } from '../lib/storage';
+import { parseMalXml, parseAniListJson, parseCsvImport, buildImportedEntries } from '../lib/phase2';
+import type { ImportedRaw } from '../lib/phase2';
+import { lookupMedia, AniListError } from '../lib/anilist';
 
 const THEMES = ['tracker-dark', 'tracker-light', 'dracula', 'synthwave', 'forest', 'retro', 'cupcake'];
 
@@ -22,6 +25,7 @@ export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
   const [message, setMessage] = useState<string | null>(null);
+  const [importing, setImporting] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const exportJson = () => {
@@ -35,15 +39,67 @@ export default function SettingsPage() {
     setMessage('CSV downloaded.');
   };
   const onImport = async (file: File) => {
+    setMessage(null);
     try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const { entries: incoming } = migrate(parsed);
-      if (!incoming.length) { setMessage('No entries found in that file.'); return; }
-      const total = importEntries(incoming, importMode);
-      setMessage(`Imported ${incoming.length} entries (${importMode}). You now have ${total} total.`);
-    } catch {
-      setMessage('That file could not be read as an export.');
+      const text = await file.text();
+      const lower = file.name.toLowerCase();
+      // 1) This app's own JSON backup: entries already carry snapshots.
+      if (lower.endsWith('.json')) {
+        let parsed: unknown = null;
+        try { parsed = JSON.parse(text); } catch { /* fall through */ }
+        const own = parsed ? migrate(parsed).entries : [];
+        if (own.length) {
+          const total = importEntries(own, importMode);
+          setMessage(`Imported ${own.length} entries from backup (${importMode}). You now have ${total} total.`);
+          return;
+        }
+        // 2) AniList JSON export.
+        const raw = parsed ? parseAniListJson(parsed) : null;
+        if (raw) return await importRaw(raw, 'AniList');
+        setMessage('No entries found in that JSON file. Supported: this app\'s backup, AniList JSON export.');
+        return;
+      }
+      // 3) MyAnimeList XML export.
+      if (lower.endsWith('.xml') || text.includes('<myanimelist')) {
+        const raw = parseMalXml(text);
+        if (!raw.length) { setMessage('No anime entries found in that XML file.'); return; }
+        return await importRaw(raw, 'MyAnimeList');
+      }
+      // 4) CSV (this app's export format).
+      const raw = parseCsvImport(text);
+      if (raw.length) return await importRaw(raw, 'CSV');
+      setMessage('That file could not be recognized. Supported: JSON backup, AniList JSON, MyAnimeList XML, CSV.');
+    } catch (e) {
+      setMessage(e instanceof AniListError ? e.message : 'Import failed. Nothing was changed.');
+    } finally {
+      setImporting(null);
     }
+  };
+
+  /** Resolve ids against AniList (batched, rate-limit aware), then merge/replace. */
+  const importRaw = async (raw: ImportedRaw[], source: string) => {
+    const anilistIds = raw.map((r) => r.anilistId).filter((n): n is number => !!n);
+    const malIds = raw.filter((r) => !r.anilistId).map((r) => r.malId).filter((n): n is number => !!n);
+    const resolved = [];
+    const progress = (label: string) => (done: number, total: number) =>
+      setImporting(`Matching ${label} titles on AniList… ${done}/${total}`);
+    if (anilistIds.length) resolved.push(...await lookupMedia('anilist', anilistIds, progress(source)));
+    if (malIds.length) resolved.push(...await lookupMedia('mal', malIds, progress(source)));
+    const { entries: incoming, unresolved, duplicatesSkipped } = buildImportedEntries(raw, resolved);
+    if (!incoming.length) {
+      setMessage(`None of the ${raw.length} ${source} entries could be matched on AniList. Nothing was imported.`);
+      return;
+    }
+    const total = importEntries(incoming, importMode);
+    const parts = [
+      `Imported ${incoming.length} of ${raw.length} ${source} entries (${importMode}). You now have ${total} total.`,
+    ];
+    if (duplicatesSkipped) parts.push(`${duplicatesSkipped} duplicate(s) in the file were skipped.`);
+    if (unresolved.length) {
+      const names = unresolved.slice(0, 8).map((r) => r.title).join(', ');
+      parts.push(`${unresolved.length} could not be matched on AniList and were not imported: ${names}${unresolved.length > 8 ? ', …' : ''}`);
+    }
+    setMessage(parts.join(' '));
   };
 
   return (
@@ -101,10 +157,18 @@ export default function SettingsPage() {
               <option value="replace">Replace everything</option>
             </select>
           </label>
-          <button className="btn" onClick={() => fileRef.current?.click()}>Import JSON…</button>
-          <input ref={fileRef} type="file" accept="application/json" className="hidden"
+          <button className="btn" disabled={!!importing} onClick={() => fileRef.current?.click()}>
+            {importing ?? 'Import…'}
+          </button>
+          <input ref={fileRef} type="file" accept=".json,.xml,.csv,application/json,text/xml,text/csv" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImport(f); e.target.value = ''; }} />
         </div>
+        <p className="text-xs opacity-60">
+          Import accepts this app's JSON backup, an AniList JSON export, a MyAnimeList XML
+          export, or this app's CSV. External titles are matched on AniList in batches;
+          anything unmatched is reported, never silently dropped. AniList scores above 10
+          are taken as 0–100, scores of 10 or below as 10-point.
+        </p>
       </section>
 
       <section className="space-y-3">
