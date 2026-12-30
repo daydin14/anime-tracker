@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: tracker-dark --default, tracker-light, dracula, synthwave, forest, retro, cupcake;
+}
+
+@plugin "daisyui/theme" {
+  name: "tracker-dark";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: oklch(18% 0.03 290);
+  --color-base-200: oklch(15% 0.03 290);
+  --color-base-300: oklch(25% 0.04 290);
+  --color-base-content: oklch(93% 0.01 290);
+  --color-primary: oklch(72% 0.16 295);
+  --color-primary-content: oklch(16% 0.04 290);
+  --color-secondary: oklch(72% 0.18 350);
+  --color-secondary-content: oklch(16% 0.04 350);
+  --color-accent: oklch(78% 0.14 190);
+  --color-accent-content: oklch(16% 0.04 190);
+  --color-neutral: oklch(28% 0.04 290);
+  --color-neutral-content: oklch(93% 0.01 290);
+  --color-info: oklch(72% 0.14 230);
+  --color-success: oklch(74% 0.16 155);
+  --color-warning: oklch(82% 0.15 85);
+  --color-error: oklch(68% 0.2 25);
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "tracker-light";
+  color-scheme: light;
+  --color-base-100: oklch(99% 0.008 300);
+  --color-base-200: oklch(96% 0.012 300);
+  --color-base-300: oklch(91% 0.02 300);
+  --color-base-content: oklch(24% 0.04 290);
+  --color-primary: oklch(55% 0.2 295);
+  --color-primary-content: oklch(98% 0.01 290);
+  --color-secondary: oklch(58% 0.2 350);
+  --color-secondary-content: oklch(98% 0.01 350);
+  --color-accent: oklch(55% 0.13 190);
+  --color-accent-content: oklch(98% 0.01 190);
+  --color-neutral: oklch(32% 0.04 290);
+  --color-neutral-content: oklch(96% 0.01 290);
+  --color-info: oklch(58% 0.15 230);
+  --color-success: oklch(58% 0.15 155);
+  --color-warning: oklch(72% 0.15 85);
+  --color-error: oklch(58% 0.2 25);
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+}
+
+html, body { overflow-x: clip; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
