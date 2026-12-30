@@ -9,10 +9,14 @@ const DetailPage = lazy(() => import('./pages/DetailPage'));
 const ListsPage = lazy(() => import('./pages/ListsPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const SeasonalPage = lazy(() => import('./pages/SeasonalPage'));
 
 const NAV = [
   { to: '/', label: 'Discover', end: true },
   { to: '/search', label: 'Search', end: false },
+  { to: '/calendar', label: 'Calendar', end: false },
+  { to: '/seasonal', label: 'Seasonal', end: false },
   { to: '/lists', label: 'My Lists', end: false },
   { to: '/dashboard', label: 'Dashboard', end: false },
   { to: '/settings', label: 'Settings', end: false },
@@ -50,6 +54,8 @@ export default function App() {
             <Route path="/lists" element={<ListsPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/seasonal" element={<SeasonalPage />} />
             <Route path="*" element={<div className="py-16 text-center"><p className="text-2xl font-bold">Page not found</p><Link className="btn btn-primary mt-4" to="/">Back to Discover</Link></div>} />
           </Routes>
         </Suspense>
