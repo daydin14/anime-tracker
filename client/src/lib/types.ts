@@ -11,6 +11,8 @@ export type TitleLanguage = 'english' | 'romaji';
 
 export interface AnimeSummary {
   id: number;
+  idMal: number | null;
+  studios: string[];
   titleRomaji: string;
   titleEnglish: string | null;
   cover: string | null;
@@ -30,7 +32,6 @@ export interface AnimeDetail extends AnimeSummary {
   description: string | null;
   trailerId: string | null;
   trailerSite: string | null;
-  studios: string[];
   characters: { name: string; image: string | null; role: string | null }[];
   staff: { name: string; role: string | null }[];
   relations: (AnimeSummary & { relationType: string })[];
@@ -42,6 +43,8 @@ export interface AnimeDetail extends AnimeSummary {
 /** A list entry embeds a metadata snapshot so lists render fully offline. */
 export interface ListEntry {
   animeId: number;
+  idMal: number | null;
+  studios: string[];
   titleRomaji: string;
   titleEnglish: string | null;
   cover: string | null;
