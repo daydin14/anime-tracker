@@ -16,14 +16,19 @@ export interface StoredData {
  * v0 (pre-release shape): a bare array of entries, or { entries } without version.
  */
 export function migrate(raw: unknown): StoredData {
-  if (Array.isArray(raw)) return { version: SCHEMA_VERSION, entries: raw.filter(isEntry) };
+  if (Array.isArray(raw)) return { version: SCHEMA_VERSION, entries: raw.filter(isEntry).map(normalizeEntry) };
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
-    const entries = Array.isArray(obj.entries) ? obj.entries.filter(isEntry) : [];
+    const entries = Array.isArray(obj.entries) ? obj.entries.filter(isEntry).map(normalizeEntry) : [];
     // Future migrations slot in here by obj.version.
     return { version: SCHEMA_VERSION, entries };
   }
   return { version: SCHEMA_VERSION, entries: [] };
+}
+
+/** Fill fields added after schema v1 (studios/idMal) on older stored entries. */
+function normalizeEntry(e: ListEntry): ListEntry {
+  return { ...e, studios: Array.isArray(e.studios) ? e.studios : [], idMal: e.idMal ?? null, genres: e.genres ?? [] };
 }
 
 function isEntry(v: unknown): v is ListEntry {

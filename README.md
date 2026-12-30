@@ -4,7 +4,7 @@ Track anime lists, episode progress, and scores — no account, no backend.
 Your lists live in your browser; anime data comes from
 [AniList](https://anilist.co).
 
-**Live:** _link placeholder — add the GitHub Pages URL once the repo is created_
+**Live:** https://daydin14.github.io/anime-tracker/
 
 ## Features
 
@@ -14,7 +14,11 @@ Your lists live in your browser; anime data comes from
 - Five lists (Watching, Completed, Plan to Watch, On Hold, Dropped) with
   progress +1, auto-complete, notes, dates, and rewatch counts
 - Three score scales — 10-point, 100-point, 5-star — switch anytime
-- Dashboard stats: episodes/hours watched, mean score, genre breakdown
+- Dashboard stats: episodes/hours watched, mean score, genre breakdown,
+  score distribution, format/studio/decade breakdowns, completion by genre
+- Airing calendar: next 7 days in your timezone, Watching shows highlighted
+- Seasonal browse by season/year with popularity/score sorting
+- Import from MyAnimeList XML, AniList JSON, or CSV (unmatched titles reported)
 - English or Romaji titles, multiple themes
 - Installable PWA, works offline for your lists
 - JSON backup export/import and CSV export — your data is yours

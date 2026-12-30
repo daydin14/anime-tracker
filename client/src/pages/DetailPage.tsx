@@ -53,7 +53,7 @@ export default function DetailPage() {
             <p className="text-sm">Episode {anime.nextAiring.episode} airs {new Date(anime.nextAiring.airingAt * 1000).toLocaleString()}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            {anime.genres.map((g) => <Link key={g} to={`/search`} className="badge badge-outline">{g}</Link>)}
+            {anime.genres.map((g) => <Link key={g} to={`/search?genre=${encodeURIComponent(g)}`} className="badge badge-outline">{g}</Link>)}
           </div>
           {anime.description && <p className="whitespace-pre-line leading-relaxed opacity-90">{anime.description}</p>}
           {(anime.startDate || anime.endDate) &&
