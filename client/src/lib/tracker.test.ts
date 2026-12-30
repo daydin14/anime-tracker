@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatScore, scoreOptions, snapToScale } from './scores';
 import { applyPatch, dashboardStats, entryFromAnime, incrementProgress, needsBackupReminder, toCsv } from './listLogic';
 import { migrate } from './storage';
-import { parseMedia, parseMediaList, parseDetail, stripHtml, currentSeason } from './anilist';
+import { parseMedia, parseMediaList, parseDetail, stripHtml, currentSeason, buildSearchRequest, searchCacheKey, SEARCH_CACHE_PREFIX } from './anilist';
 import type { AnimeSummary } from './types';
 
 const anime: AnimeSummary = {
@@ -74,6 +74,65 @@ describe('storage migration', () => {
     expect(migrate({ entries: [e] }).version).toBe(1);
     expect(migrate(null).entries).toEqual([]);
     expect(migrate('garbage').entries).toEqual([]);
+  });
+});
+
+describe('anilist search query builder', () => {
+  it('omits unset filters and uses popularity sort with no query', () => {
+    const { gql, variables } = buildSearchRequest({});
+    expect(gql).toContain('query ($sort: [MediaSort])');
+    expect(gql).toContain('sort: $sort');
+    expect(gql).not.toContain('$search');
+    expect(gql).not.toContain('$genre');
+    expect(gql).not.toContain('$year');
+    expect(gql).not.toContain('$format');
+    expect(gql).not.toContain('format:');
+    expect(variables).toEqual({ sort: ['POPULARITY_DESC'] });
+    expect(variables).not.toHaveProperty('format');
+    expect(Object.values(variables)).not.toContain(null);
+  });
+  it('includes search and SEARCH_MATCH when a query is set, without format', () => {
+    const { gql, variables } = buildSearchRequest({ q: '  naruto  ' });
+    expect(gql).toContain('$search: String');
+    expect(gql).toContain('search: $search');
+    expect(gql).not.toContain('$format');
+    expect(gql).not.toContain('format: $format');
+    expect(variables).toEqual({ search: 'naruto', sort: ['SEARCH_MATCH'] });
+  });
+  it('includes format only when set', () => {
+    const empty = buildSearchRequest({ q: 'naruto', format: '' });
+    expect(empty.gql).not.toContain('$format');
+    expect(empty.variables).not.toHaveProperty('format');
+
+    const tv = buildSearchRequest({ q: 'naruto', format: 'TV' });
+    expect(tv.gql).toContain('$format: MediaFormat');
+    expect(tv.gql).toContain('format: $format');
+    expect(tv.variables.format).toBe('TV');
+  });
+  it('declares genre and year only when set, and never unused variables', () => {
+    const { gql, variables } = buildSearchRequest({
+      q: 'naruto', genre: 'Action', year: 2002, format: 'TV', sort: 'SCORE_DESC',
+    });
+    expect(gql).toContain('$search: String');
+    expect(gql).toContain('$genre: String');
+    expect(gql).toContain('$year: Int');
+    expect(gql).toContain('$format: MediaFormat');
+    expect(gql).toContain('$sort: [MediaSort]');
+    expect(gql).toContain('genre: $genre');
+    expect(gql).toContain('seasonYear: $year');
+    expect(variables).toEqual({
+      search: 'naruto', genre: 'Action', year: 2002, format: 'TV', sort: ['SCORE_DESC'],
+    });
+    for (const name of Object.keys(variables)) {
+      expect(gql).toContain(`$${name}`);
+    }
+  });
+  it('bumps the search cache key so stale empty results are ignored', () => {
+    const { variables } = buildSearchRequest({ q: 'naruto' });
+    const key = searchCacheKey(variables);
+    expect(SEARCH_CACHE_PREFIX).toBe('search:v2:');
+    expect(key.startsWith('search:v2:')).toBe(true);
+    expect(key.startsWith('search:{')).toBe(false);
   });
 });
 

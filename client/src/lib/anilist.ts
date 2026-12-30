@@ -152,21 +152,69 @@ export const SORTS: { id: string; label: string }[] = [
   { id: 'START_DATE', label: 'Oldest' },
 ];
 
-export async function searchAnime(f: SearchFilters): Promise<AnimeSummary[]> {
-  const gql = `query ($search: String, $genre: String, $year: Int, $format: MediaFormat, $sort: [MediaSort]) {
+/** Bumped so cached empty results from the old null-filter query are ignored. */
+export const SEARCH_CACHE_PREFIX = 'search:v2:';
+
+export interface SearchRequest {
+  gql: string;
+  variables: Record<string, unknown>;
+}
+
+/**
+ * Build the AniList search query so only filters that are actually set are
+ * declared and passed. AniList treats `format: null` as a real filter (empty
+ * results) and rejects declared-but-unused variables with HTTP 400.
+ */
+export function buildSearchRequest(f: SearchFilters): SearchRequest {
+  const search = f.q?.trim() || '';
+  const genre = f.genre?.trim() || '';
+  const year = typeof f.year === 'number' && Number.isFinite(f.year) && f.year > 0 ? f.year : undefined;
+  const format = f.format?.trim() || '';
+  const sort = f.sort || (search ? 'SEARCH_MATCH' : 'POPULARITY_DESC');
+
+  const decls: string[] = [];
+  const args: string[] = ['type: ANIME', 'isAdult: false'];
+  const variables: Record<string, unknown> = {};
+
+  if (search) {
+    decls.push('$search: String');
+    args.push('search: $search');
+    variables.search = search;
+  }
+  if (genre) {
+    decls.push('$genre: String');
+    args.push('genre: $genre');
+    variables.genre = genre;
+  }
+  if (year != null) {
+    decls.push('$year: Int');
+    args.push('seasonYear: $year');
+    variables.year = year;
+  }
+  if (format) {
+    decls.push('$format: MediaFormat');
+    args.push('format: $format');
+    variables.format = format;
+  }
+  decls.push('$sort: [MediaSort]');
+  args.push('sort: $sort');
+  variables.sort = [sort];
+
+  const gql = `query (${decls.join(', ')}) {
     Page(page: 1, perPage: 30) {
-      media(type: ANIME, search: $search, genre: $genre, seasonYear: $year, format: $format, sort: $sort, isAdult: false) { ${MEDIA_FIELDS} }
+      media(${args.join(', ')}) { ${MEDIA_FIELDS} }
     }
   }`;
-  const variables: Record<string, unknown> = {
-    search: f.q?.trim() || null,
-    genre: f.genre || null,
-    year: f.year || null,
-    format: f.format || null,
-    sort: [f.sort || (f.q ? 'SEARCH_MATCH' : 'POPULARITY_DESC')],
-  };
-  const key = 'search:' + JSON.stringify(variables);
-  const data = await query<{ Page: { media: unknown } }>(key, TTL_SEARCH, gql, variables);
+  return { gql, variables };
+}
+
+export function searchCacheKey(variables: Record<string, unknown>): string {
+  return SEARCH_CACHE_PREFIX + JSON.stringify(variables);
+}
+
+export async function searchAnime(f: SearchFilters): Promise<AnimeSummary[]> {
+  const { gql, variables } = buildSearchRequest(f);
+  const data = await query<{ Page: { media: unknown } }>(searchCacheKey(variables), TTL_SEARCH, gql, variables);
   return parseMediaList(data.Page?.media);
 }
 
