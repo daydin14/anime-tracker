@@ -4,6 +4,8 @@ export function entryFromAnime(a: AnimeSummary, status: ListStatus = 'plan'): Li
   const now = new Date().toISOString();
   return {
     animeId: a.id,
+    idMal: a.idMal ?? null,
+    studios: a.studios ?? [],
     titleRomaji: a.titleRomaji,
     titleEnglish: a.titleEnglish,
     cover: a.cover,
