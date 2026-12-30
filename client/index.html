@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="tracker-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/anime-tracker/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#14101f" />
+    <meta name="description" content="Dave's Anime Tracker — track anime lists, progress, and scores. No account, no backend; your data stays in your browser." />
+    <title>Dave's Anime Tracker</title>
+    <script>
+      try {
+        var raw = localStorage.getItem('daves-anime-tracker:settings');
+        if (raw) { var d = JSON.parse(raw); if (d && d.theme) document.documentElement.setAttribute('data-theme', d.theme); }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
